@@ -1,0 +1,3 @@
+[submodule "third_party/libdragon"]
+	path = third_party/libdragon
+	url = https://github.com/n64brew/libdragon

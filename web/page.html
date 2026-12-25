@@ -1,0 +1,244 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<!-- The page may load nothing and connect to nothing: the browser itself keeps the file on this computer. -->
+<meta http-equiv="Content-Security-Policy"
+      content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; form-action 'none'; base-uri 'none'">
+<title>@NAME@</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Ccircle cx='8' cy='8' r='8' fill='%230b2f30'/%3E%3Ccircle cx='8' cy='8' r='4.5' fill='%23f4ffd8'/%3E%3C/svg%3E">
+<style>
+  * { box-sizing: border-box; }
+  html, body { height: 100%; }
+  body { margin: 0; overflow: hidden; background: #050a18; color: #f1f6ff; color-scheme: dark; font: 14px/1.5 Consolas, Menlo, monospace; }
+  canvas { position: fixed; inset: 0; width: 100%; height: 100%; opacity: 0; transition: opacity .4s; }
+
+  /* Text the script draws pixel by pixel; the same text stands beside it for a screen reader. */
+  .words { display: block; margin: 0; }
+  .words svg { position: relative; display: block; margin: 0 auto; overflow: visible; fill: currentColor; }
+  .words span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  h1, #place, footer { filter: drop-shadow(0 0 5px #000a); }
+
+  h1 { position: fixed; top: clamp(18px, 5vh, 52px); left: 16px; right: 16px; }
+  /* The place in the middle: the file goes in here, the light grows here, and the file comes out here. */
+  #place, #save {
+    position: fixed; left: 50%; top: 50%; width: 290px; height: 290px; transform: translate(-50%, -50%);
+    display: grid; place-content: center; border-radius: 50%; cursor: pointer;
+  }
+  #place { transition: opacity .3s; padding-top: 27px; }           /* a little below the middle, or the words look too high */
+  #place input { position: absolute; width: 1px; height: 1px; opacity: 0; }
+  #save:focus-visible, button:focus-visible { outline: 2px solid #f1f6ff; outline-offset: 5px; }
+  #save:focus-visible { outline-offset: 3px; box-shadow: 0 0 0 3px #0b1730c0; }         /* dark beside the light line, so that it shows on clouds too */
+  #save:active { opacity: .75; }
+  #place:has(:focus-visible) { outline: 2px solid #f1f6ff; outline-offset: 5px; }
+  /* Three marks below the words; light runs down through them, to say where the file goes. */
+  #down1 { margin-top: 13px; }
+  #down2, #down3 { margin-top: -14px; }
+  .down path { opacity: .16; animation: down 1.8s ease-in-out infinite; }
+  #down2 path { animation-delay: .22s; }
+  #down3 path { animation-delay: .44s; }
+  @keyframes down { 0%, 62%, 100% { opacity: .16; } 24% { opacity: 1; } }
+  @media (prefers-reduced-motion: reduce) { .down path { opacity: .6; animation: none; } }
+  #head { display: grid; align-content: center; }     /* as high as two lines, so that what is below it stays where it is */
+  #text { margin-top: 14px; }
+  #saves { margin-top: 10px; }
+  #place .words { transition: opacity .45s; }
+  .intro #place .words, .turn #head { opacity: 0; }
+  .busy #place { opacity: 0; pointer-events: none; }
+  .done #place { display: none; }
+  #save { width: 220px; height: 220px; color: #0b1730; animation: in .7s .9s both; }      /* the moon first, then the words; it takes a click from the start */
+  @keyframes in { from { opacity: 0; } }
+
+  footer { position: fixed; bottom: 16px; left: 16px; right: 16px; text-align: center; color: #e6eefc; }
+  button { font: inherit; color: inherit; background: none; border: 0; padding: 4px 0; border-bottom: 1px solid #e6eefc88; cursor: pointer; }
+  dialog { width: min(720px, 92vw); max-height: 84vh; border: 0; border-radius: 10px; padding: 0; background: #0d1730; color: inherit; }
+  dialog::backdrop { background: rgba(0, 0, 0, .7); }
+  dialog form { position: sticky; top: 0; display: flex; justify-content: space-between; align-items: center; gap: 16px; padding: 18px 20px 12px; background: #0d1730; }
+  #version { color: #a9b9d8; }
+  dialog pre { margin: 0; padding: 4px 20px 20px; white-space: pre-wrap; overflow-wrap: anywhere; font: 13px/1.45 Consolas, Menlo, monospace; }
+  [hidden] { display: none !important; }
+</style>
+</head>
+<body class="intro">
+<canvas id="lights" aria-hidden="true"></canvas>
+<h1 id="title" class="words"></h1>
+<label id="place">
+  <input id="file" type="file" aria-describedby="text">
+  <span id="head" class="words" role="status"></span>
+  <span id="text" class="words"></span>
+  <span id="down1" class="words down" aria-hidden="true"></span><span id="down2" class="words down" aria-hidden="true"></span><span id="down3" class="words down" aria-hidden="true"></span>
+</label>
+<a id="save" hidden><b id="click" class="words"></b><b id="saves" class="words"></b></a>
+<footer><button id="about" type="button"><span id="licenses" class="words"></span></button></footer>
+<dialog id="legal" data-version="@VERSION@"><form method="dialog"><button autofocus><span id="close" class="words"></span></button><span id="version" class="words"></span></form><pre>The Legend of Zelda belongs to Nintendo.
+
+@LICENSES@</pre></dialog>
+<noscript><style>canvas, #place { display: none; }</style><p style="position: fixed; top: 45%; width: 100%; text-align: center">This page needs JavaScript.</p></noscript>
+<script id="engine" type="text/plain">@ENGINE@</script>
+<script id="letters" type="text/plain">@LETTERS@</script>
+<script>
+@CONVERT@
+</script>
+<script>
+@LIGHTS@
+</script>
+<script>
+@PROJECT@
+</script>
+<script>
+(function () {
+  'use strict';
+  const $ = id => document.getElementById(id), file = $('file'), save = $('save');
+  const lights = Lights($('lights'), PROJECT.colors);
+  let state = 'idle', url = null;
+
+  // ---- the words ----
+
+  // {character: its rows of '.' and '#'}, from web/letters.txt
+  const letters = {' ': ['..']};
+  for (const line of $('letters').textContent.split('\n').filter(line => line)) {
+    const rows = line.slice(2).split(' '), start = rows[0][0] === '@' ? +rows.shift().slice(1) : 0;
+    const all = rows.flatMap(row => Array(+(row.split('*')[1] || 1)).fill(row.split('*')[0]));
+    letters[line[0]] = [...Array(start).fill('.'.repeat(all[0].length)), ...all];
+  }
+  const GAP = 2, TALL = 13, STEP = 17;            // pixels between letters; a line's height, and from one line to the next
+  const long = text => [...text].reduce((sum, c) => sum + (letters[c] || letters[' '])[0].length + GAP, -GAP);
+
+  // What is written where: the words, how many pixels wide a line may be, how large (1, 2 or 3), and how many of the
+  // first characters are bright, if not all
+  const texts = {
+    title: [PROJECT.name + ' ' + PROJECT.word, 400, 3, PROJECT.name.length],
+    down1: ['▾', 40, 2], down2: ['▾', 40, 2], down3: ['▾', 40, 2], head: [PROJECT.drop, 116, 2], text: [PROJECT.kinds, 230, 1],
+    click: ['Click to Save', 100, 2], saves: [PROJECT.saves, 150, 1],
+    licenses: ['Licenses', 100, 1], close: ['Close', 100, 1],
+    version: [`${PROJECT.name} ${PROJECT.word}, version ${$('legal').dataset.version}`, 260, 1],
+  };
+
+  // As many lines as are needed; the large ones all about as long
+  function split(text, room, even) {
+    const fill = room => text.split(' ').reduce((rows, word) => {
+      const last = rows.length - 1;
+      if (last >= 0 && long(rows[last] + ' ' + word) <= room) rows[last] += ' ' + word; else rows.push(word);
+      return rows;
+    }, []);
+    const lines = fill(room).length, widest = Math.max(...text.split(' ').map(long));
+    while (even && room > widest && fill(room - 1).length === lines) room--;
+    return fill(room);
+  }
+
+  function draw(id) {
+    const [text, room, size, bright = text.length] = texts[id], pixels = devicePixelRatio || 1;
+    // A letter's pixel is a whole number of the screen's, or it would not be sharp.
+    const wanted = size === 3 && innerWidth < 560 ? 2 : size === 1 ? 1.1 : size, one = Math.max(1, Math.round(wanted * pixels)) / pixels;
+    const rows = split(text, Math.min(room, (innerWidth - 32) / one), size === 2), wide = Math.max(...rows.map(long)), high = (rows.length - 1) * STEP + TALL, paths = ['', ''];
+    let count = 0;
+    rows.forEach((row, n) => {
+      let x = Math.floor((wide - long(row)) / 2);
+      for (const c of row) {
+        const shape = letters[c] || letters[' '], path = +(count++ >= bright);
+        shape.forEach((line, y) => {
+          for (const run of line.matchAll(/#+/g)) paths[path] += `M${x + run.index} ${n * STEP + y}h${run[0].length}v1h-${run[0].length}z`;
+        });
+        x += shape[0].length + GAP;
+      }
+      count++;                                    // the space at the line's end
+    });
+    $(id).innerHTML = `<svg aria-hidden="true" viewBox="0 0 ${wide} ${high}" width="${wide * one}" height="${high * one}" ` +
+      `shape-rendering="crispEdges"><path d="${paths[0]}"/><path d="${paths[1]}" opacity=".72"/></svg><span></span>`;
+    $(id).lastChild.textContent = text;
+    if (id === 'head') $(id).style.minHeight = (STEP + TALL) * one + 'px';
+    // It starts on one of the screen's pixels, too.
+    const picture = $(id).firstChild, {left, top} = picture.getBoundingClientRect();
+    [picture.style.left, picture.style.top] = [left, top].map(v => (Math.round(v * pixels) - v * pixels) / pixels + 'px');
+  }
+  const drawAll = () => Object.keys(texts).forEach(draw);
+
+  document.title = PROJECT.name + ' ' + PROJECT.word;
+  drawAll();
+  addEventListener('resize', drawAll);
+  file.accept = PROJECT.accept;
+  save.download = PROJECT.saves;
+
+  // At the start a firefly in the middle swings out and draws the ring. The words appear in it on the last stretch, and in
+  // any case after a while. A file is taken from the first moment on.
+  const begin = () => { if (document.body.className === 'intro') document.body.className = ''; };
+  lights.enter().then(begin);
+  setTimeout(begin, 5000);
+
+  let back = 0;
+  function show(next, head) {
+    clearTimeout(back);
+    const still = state === 'idle' && next === 'idle';      // only the heading changes: the rest is left as it is
+    state = next;
+    document.body.className = next;
+    if (head) texts.head[0] = head;
+    save.hidden = next !== 'done';
+    file.disabled = next === 'busy';
+    if (still) draw('head'); else drawAll();
+  }
+
+  // What was wrong with a file, for as long as it takes to read; then the words from before again
+  function tell(message) {
+    show('idle', message);
+    back = setTimeout(() => {
+      document.body.className = 'turn';         // the heading fades out
+      back = setTimeout(() => show('idle', PROJECT.drop), 500);
+    }, 1900 + 100 * message.length);
+  }
+
+  function engine() {
+    const text = atob($('engine').textContent.trim()), bytes = new Uint8Array(text.length);
+    for (let i = 0; i < text.length; i++) bytes[i] = text.charCodeAt(i);
+    return bytes;
+  }
+
+  // The work takes a moment only; the lights take the time to gather.
+  async function make(chosen) {
+    if (state === 'busy' || !chosen) return;
+    if (url) URL.revokeObjectURL(url);
+    url = null;
+    try {
+      if (chosen.size > 64 << 20) throw new Error('too large');
+      const checked = await PROJECT.check(new Uint8Array(await chosen.arrayBuffer()), chosen.name);
+      show('busy');
+      const gathered = lights.gather();
+      const made = await PROJECT.make(checked, engine());
+      url = URL.createObjectURL(new Blob([made], {type: 'application/octet-stream'}));
+      save.href = url;
+      await gathered;
+      show('done');
+      save.focus({preventScroll: true, focusVisible: false});
+      aim();
+    } catch (e) {
+      tell(e.brief || PROJECT.wrong);
+      lights.scatter();
+    }
+    file.value = '';
+  }
+
+  file.addEventListener('change', () => make(file.files[0]));
+  // The pointer, or the keyboard, is on the place or on the moon.
+  const aim = () => requestAnimationFrame(() => lights.hover(!!document.querySelector('#place:hover, #place :focus-visible, #save:hover, #save:focus-visible')));
+  for (const id of ['place', 'save']) for (const event of ['pointerenter', 'pointerleave', 'focusin', 'focusout']) $(id).addEventListener(event, aim);
+  $('about').addEventListener('click', () => {
+    $('legal').showModal();
+    draw('close');
+    draw('version');
+  });
+
+  // The whole window takes the file.
+  let depth = 0;
+  addEventListener('dragenter', e => { e.preventDefault(); depth++; lights.call(true); });
+  addEventListener('dragleave', () => { if (--depth <= 0) { depth = 0; lights.call(false); } });
+  addEventListener('dragover', e => { e.preventDefault(); lights.point(e.clientX, e.clientY); });
+  addEventListener('drop', e => {
+    e.preventDefault();
+    depth = 0;
+    lights.call(false);
+    make(e.dataTransfer.files[0]);
+  });
+})();
+</script>
+</body>
+</html>

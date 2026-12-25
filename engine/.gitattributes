@@ -1,0 +1,2 @@
+# Keep upstream files byte-identical to zelda3 (it commits CRLF); edits must preserve line endings.
+* -text

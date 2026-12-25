@@ -1,0 +1,8 @@
+repository: https://github.com/snesrev/zelda3
+commit:     45a149d8b4bb8098f53d1009f76e76e7d8b79bbf
+date:       2026-10-03T01:58:23+02:00 ("Update Makefile")
+copied:     src/ snes/ assets/ LICENSE.txt requirements.txt; other/3x5_font.png (the asset
+            tool reads it: tools/make_cartridge.py runs that tool on the player's machine)
+left out:   saves/ (replays embed game memory), third_party/, the rest of other/, Windows project files,
+            src/opengl.c, src/glsl_shader.c and .h (the PC's OpenGL output),
+            src/platform/ (Switch and Win32 frontends; switch/icon.jpg is drawn from the game's sprite art)

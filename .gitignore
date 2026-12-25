@@ -1,0 +1,24 @@
+# Private data: the ROM and everything made from it.
+/local/
+# Built objects and ROMs.
+/build/
+build/
+
+# Second guard: ROM-like and derived files anywhere in the tree.
+*.sfc
+*.smc
+*.sav
+*.srm
+zelda3_assets.dat
+*.z64
+*.n64
+*.v64
+*.bps
+
+# Host leftovers.
+*.o
+*.d
+*.elf
+*.map
+__pycache__/
+.venv/
