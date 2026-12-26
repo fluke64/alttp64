@@ -3,7 +3,7 @@
 A native port of the game to the Nintendo 64, made with **Claude** and powered by libdragon. You build the N64 ROM locally on your device,
 from your own USA copy of the game, in one of two ways:
 
-- **In your browser**, with an [HTML file](https://github.com/fluke64/alttp64/releases/latest)
+- **In your browser**, with the [alttp64 builder](https://fluke64.github.io/alttp64/)
 - **From the command line**, with a Python script
 
 The repository does not include any game assets.
@@ -44,9 +44,12 @@ To play on a real N64, you need the Expansion Pak. Either build method below mak
 
 ### In your browser
 
-1. Download `alttp64_builder.html` from the [latest release](https://github.com/fluke64/alttp64/releases/latest) and open it
+1. Open the [alttp64 builder](https://fluke64.github.io/alttp64/).
 2. Drop your ROM on it: `.sfc`, `.smc` or a `.zip` with it inside.
 3. Save `alttp64.z64`.
+
+Your ROM never leaves your device. To build offline, download `alttp64_builder.html` from the
+[latest release](https://github.com/fluke64/alttp64/releases/latest) and open that instead.
 
 ### From the command line
 
