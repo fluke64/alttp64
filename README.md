@@ -9,7 +9,7 @@ from your own USA copy of the game, in one of two ways:
 The repository does not include any game assets.
 
 ## Why on earth does this need 8MB of RAM?
-The N64 lacks the handy dedicated hardware the SNES had for drawing sprites, tilemaps, and backgrounds. What this boils down to is that we need a boatload more RAM to store unpacked background layers that are digestible for the N64 CPU and RCP at the brisk 16.67ms pace we all expect.
+The N64 lacks the handy dedicated hardware the SNES had for drawing sprites, tilemaps, and backgrounds. What this boils down to is that we need a boatload more RAM to store unpacked background layers that are digestible for the N64 CPU and RCP at the brisk 16.67ms pace we all expect. The extra RAM was chosen to secure a more consistent framerate.
 
 ## Controls
 
@@ -89,7 +89,7 @@ file.
 This project is under the MIT license (`LICENSE`); `engine/` has its own, also MIT (`engine/LICENSE.txt`).
 `web/licenses.txt` has the notices of everything in the N64 ROM.
 
-This is an unofficial fan project, not affiliated with or endorsed by Nintendo. The Legend of Zelda is a trademark of Nintendo.
+This is an unofficial fan project, not affiliated with or endorsed by Nintendo. The Legend of Zelda and Nintendo 64 are trademarks of Nintendo.
 
 ## Credits
 
